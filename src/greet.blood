@@ -1,0 +1,5 @@
+namespace blood_template
+
+pub fn greet() -> str {
+    "hello from blood_template\n"
+}

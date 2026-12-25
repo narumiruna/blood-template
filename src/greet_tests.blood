@@ -1,0 +1,5 @@
+namespace blood_template
+
+test "greets" {
+    assert greet() == "hello from blood_template\n"
+}
