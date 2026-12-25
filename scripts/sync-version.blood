@@ -1,0 +1,90 @@
+#!/usr/bin/env -S blood run
+
+namespace sync_version
+
+priv fn valid_version(version: str) -> bool {
+    let parts = version.split(".")
+    if parts.len() != 3 { return false }
+    for part in parts {
+        let n = try { std.num.parse_u64(part)? } catch {
+            std.Malformed { .. } | std.Overflow { .. } => return false
+        }
+        if "$n" != part { return false }
+    }
+    true
+}
+
+priv fn sync_manifest(text: str, version: str) -> Option<str> {
+    let lines = text.split("\n")
+    let found = false
+    for line in mut lines {
+        if !line.starts_with("    version:") { continue }
+        let fields = line.split("\"")
+        if found || fields.len() < 3 || fields[0].trim() != "version:" || !valid_version(fields[1]) {
+            return .None
+        }
+        fields[1] = version.clone()
+        line = std.text.join(fields, "\"")
+        found = true
+    }
+    if !found { return .None }
+    .Some(std.text.join(lines, "\n"))
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let args = std.os.args()
+    let version = if args.len() == 1 { args[0].clone() } else { std.sys.Fs.read_text("VERSION")?.trim() }
+    if args.len() > 1 || !valid_version(version) {
+        std.sys.Stdio.eprintln("Expected a single version in X.Y.Z format (argument or VERSION).")
+        return 1
+    }
+
+    let paths: Vec<str> = []
+    if std.sys.Fs.exists("package.blood")? { paths.push("package.blood") }
+    for dir in ["apps", "pkg"] {
+        if !std.sys.Fs.exists(dir)? || std.sys.Fs.stat(dir)?.kind != .Dir { continue }
+        for entry in std.sys.Fs.list(dir)? {
+            if entry.kind != .Dir { continue }
+            let path = "$dir/${entry.name}/package.blood"
+            if std.sys.Fs.exists(path)? { paths.push(move path) }
+        }
+    }
+    if paths.is_empty() {
+        std.sys.Stdio.eprintln("No package.blood files found. Run from the repository root.")
+        return 1
+    }
+
+    // Validate all manifests before writing any of them.
+    let updates: Vec<(str, str)> = []
+    for path in paths {
+        if std.sys.Fs.stat(path)?.kind != .File {
+            std.sys.Stdio.eprintln("$path: expected a regular file")
+            return 1
+        }
+        let text = std.sys.Fs.read_text(path)?
+        let .Some(next) = sync_manifest(text, version) else {
+            std.sys.Stdio.eprintln("$path: expected one version line in the template format")
+            return 1
+        }
+        if text != next { updates.push((path.clone(), move next)) }
+    }
+    for update in updates {
+        std.sys.write_text(update.0, update.1)?
+        std.sys.Stdio.write_out("${update.0}: $version\n")?
+    }
+    0
+}
+
+test "sync changes only the version value" {
+    let before = "    version: \"0.0.0\" // keep 0.0.0\r\n    toolchain: \"0.0.22\"\r\n"
+    let after = "    version: \"0.0.1\" // keep 0.0.0\r\n    toolchain: \"0.0.22\"\r\n"
+    assert (sync_manifest(before, "0.0.1") ?? "") == after
+    assert (sync_manifest(after, "0.0.1") ?? "") == after
+}
+
+test "sync rejects ambiguous manifests and invalid versions" {
+    assert sync_manifest("    // version: \"1.0.0\"", "1.1.0") is .None
+    assert sync_manifest("    version: \"1.0.0\"\n    version: \"2.0.0\"", "1.1.0") is .None
+    assert !valid_version("1.0")
+    assert !valid_version("01.0.0")
+}
