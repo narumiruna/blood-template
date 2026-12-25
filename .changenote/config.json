@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/changenote/changenote/main/schema.json",
+  "packages": {
+    "blood_template": {
+      "path": ".",
+      "version_file": "VERSION"
+    }
+  }
+}
