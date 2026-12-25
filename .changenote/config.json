@@ -3,7 +3,8 @@
   "packages": {
     "blood_template": {
       "path": ".",
-      "version_file": "VERSION"
+      "version_file": "package.blood",
+      "version_outputs": ["apps/cli/package.blood", "pkg/helper/package.blood"]
     }
   }
 }
