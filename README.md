@@ -21,24 +21,24 @@ blood test
 | Root app | `blood build` | `blood run` | `hello from blood_template` |
 | Workspace CLI | `blood build cli.main` | `blood run cli.main` | `hello from helper` |
 
-## Keep only one example
+## Record a change
 
-By default, `workspace.blood` includes the root package (`.`), apps (`apps/*`), and libraries (`pkg/*`). If you remove an example, also update `packages.blood_template` in [`.changenote/config.json`](.changenote/config.json).
-
-1. **Single package only:** Keep `package.blood` and `src/`. Remove `workspace.blood`, `apps/`, and `pkg/`. Remove `version_outputs` from the Changenote configuration.
-2. **Workspace only:** Remove the root `package.blood` and `src/`. In `workspace.blood`, set `members: ["apps/*", "pkg/*"]`. In Changenote, set `version_file` to `apps/cli/package.blood` and `version_outputs` to `["pkg/helper/package.blood"]`. Use `blood run cli.main` from the root or `blood run` from `apps/cli/`.
-
-## Releases
-
-[Changenote](https://github.com/changenote/changenote/blob/main/docs/blood.md) 0.17.0 or later reads the release version from the root `package.blood`. A release updates that file and both manifests listed in `version_outputs`, with one changelog and one Git tag for the repository.
-
-Add a note for a user-facing change and preview the next version:
+[Changenote](https://github.com/changenote/changenote/blob/main/docs/blood.md) reads each package's version from its own `package.blood`. With [uv](https://docs.astral.sh/uv/) installed, use the latest Changenote release to record a fix for `helper` and preview the release plan:
 
 ```sh
-changenote add update-cli --package blood_template --bump patch --message "Update the CLI."
-changenote status
+uvx changenote@latest add fix-greeting --package helper --bump patch --message "Fix the greeting."
+uvx changenote@latest status
 ```
 
-Commit the note with your change. Do not bump the manifests by hand. When you add a package that shares the release version, set its initial version to match the root package and add its manifest to `version_outputs`.
+Commit the generated Markdown file in `.changenote/` with the fix. A note for `helper` alone leaves `cli` and `blood_template` at their current versions.
+
+## Keep only one example
+
+By default, `workspace.blood` includes the root package (`.`), apps (`apps/*`), and libraries (`pkg/*`). If you remove a package, also remove its entry from [`.changenote/config.json`](.changenote/config.json).
+
+1. **Single package only:** Keep `package.blood` and `src/`. Remove `workspace.blood`, `apps/`, and `pkg/`.
+2. **Workspace only:** Remove the root `package.blood` and `src/`. In `workspace.blood`, set `members: ["apps/*", "pkg/*"]`. Use `blood run cli.main` from the root or `blood run` from `apps/cli/`.
+
+## Releases
 
 On pushes to `main`, the [release workflow](.github/workflows/release.yml) opens or updates a Release PR for pending notes. Merge it without adding other changes: Changenote verifies the generated files before publishing the Git tag and GitHub Release. Manual runs on `main` manage the PR only. Allow GitHub Actions to create pull requests in the repository settings.
