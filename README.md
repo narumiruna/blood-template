@@ -23,20 +23,22 @@ blood test
 
 ## Keep only one example
 
-By default, `workspace.blood` includes the root package (`.`), apps (`apps/*`), and libraries (`pkg/*`).
+By default, `workspace.blood` includes the root package (`.`), apps (`apps/*`), and libraries (`pkg/*`). If you remove an example, also update `packages.blood_template` in [`.changenote/config.json`](.changenote/config.json).
 
-1. **Single package only:** Keep `package.blood` and `src/`. Remove `workspace.blood`, `apps/`, and `pkg/`.
-2. **Workspace only:** Remove the root `package.blood` and `src/`. In `workspace.blood`, set `members: ["apps/*", "pkg/*"]`. Use `blood run cli.main` from the root or `blood run` from `apps/cli/`.
+1. **Single package only:** Keep `package.blood` and `src/`. Remove `workspace.blood`, `apps/`, and `pkg/`. Remove `version_outputs` from the Changenote configuration.
+2. **Workspace only:** Remove the root `package.blood` and `src/`. In `workspace.blood`, set `members: ["apps/*", "pkg/*"]`. In Changenote, set `version_file` to `apps/cli/package.blood` and `version_outputs` to `["pkg/helper/package.blood"]`. Use `blood run cli.main` from the root or `blood run` from `apps/cli/`.
 
 ## Releases
 
-[Changenote](.changenote/config.json) manages one release version for the whole repository in `VERSION`. Add a note for a user-facing change and preview the next version:
+[Changenote](https://github.com/changenote/changenote/blob/main/docs/blood.md) 0.17.0 or later reads the release version from the root `package.blood`. A release updates that file and both manifests listed in `version_outputs`, with one changelog and one Git tag for the repository.
+
+Add a note for a user-facing change and preview the next version:
 
 ```sh
 changenote add update-cli --package blood_template --bump patch --message "Update the CLI."
 changenote status
 ```
 
-Until Changenote supports Blood manifests, sync them **before** merging the change into `main`. For example, if the plan shows `0.0.1`, run `blood run scripts/sync-version.blood -- 0.0.1` and commit the manifest changes with the note. Recheck the plan if more notes land. Without an argument, the script copies the current `VERSION` instead. It expects the template's four-space-indented `version: "X.Y.Z"` line in the root, `apps/*`, and `pkg/*` manifests.
+Commit the note with your change. Do not bump the manifests by hand. When you add a package that shares the release version, set its initial version to match the root package and add its manifest to `version_outputs`.
 
 On pushes to `main`, the [release workflow](.github/workflows/release.yml) opens or updates a Release PR for pending notes. Merge it without adding other changes: Changenote verifies the generated files before publishing the Git tag and GitHub Release. Manual runs on `main` manage the PR only. Allow GitHub Actions to create pull requests in the repository settings.
