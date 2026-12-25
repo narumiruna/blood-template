@@ -7,3 +7,5 @@
 *.o
 *.obj
 /blood_template
+/cli
+/apps/cli/cli

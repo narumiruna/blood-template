@@ -1,6 +1,9 @@
 # Blood template
 
-Use this template as a workspace or as a single Blood package. Both layouts use `src/main.blood` as the entry point.
+This template includes two examples in one Blood workspace. You can run both without changing any files.
+
+- **Single-package app:** `src/main.blood` is the default entry point. The root package has no dependencies on other workspace members.
+- **Workspace CLI:** `apps/cli/main.blood` calls `helper.greet()` from `pkg/helper/`. The CLI declares this dependency in `apps/cli/package.blood`.
 
 ## Quick start
 
@@ -9,12 +12,18 @@ With Blood and Clang 16 or later installed, run these commands from the project 
 ```sh
 blood check
 blood test
-blood run
 ```
 
-The app prints `hello from blood_template`. Without Clang, use `blood test --engine vm` to run the tests.
+Without Clang, use `blood test --engine vm` to run the tests.
 
-## Choose a layout
+| Example | Build | Run | Output |
+| --- | --- | --- | --- |
+| Root app | `blood build` | `blood run` | `hello from blood_template` |
+| Workspace CLI | `blood build cli.main` | `blood run cli.main` | `hello from helper` |
 
-1. **Workspace (default):** Keep `workspace.blood`. Its members are the root app (`.`) and the packages directly under `pkg/` (`pkg/*`). `blood test` runs the app and `pkg/helper/` tests.
-2. **Single package:** Remove `workspace.blood` and the example `pkg/helper/` directory. Keep `package.blood` and `src/`. The app does not depend on `helper`, so the same commands still work.
+## Keep only one example
+
+By default, `workspace.blood` includes the root package (`.`), apps (`apps/*`), and libraries (`pkg/*`).
+
+1. **Single package only:** Keep `package.blood` and `src/`. Remove `workspace.blood`, `apps/`, and `pkg/`.
+2. **Workspace only:** Remove the root `package.blood` and `src/`. In `workspace.blood`, set `members: ["apps/*", "pkg/*"]`. Use `blood run cli.main` from the root or `blood run` from `apps/cli/`.
