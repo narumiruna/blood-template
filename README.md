@@ -14,7 +14,7 @@ blood check
 blood test
 ```
 
-Without Clang, use `blood test --engine vm` to run the tests.
+[CI](.github/workflows/ci.yml) runs these commands on pushes to `main` and on pull requests. Without Clang, use `blood test --engine vm` locally.
 
 | Example | Build | Run | Output |
 | --- | --- | --- | --- |
